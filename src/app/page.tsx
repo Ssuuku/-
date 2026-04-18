@@ -1,20 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useLocalStorageState } from "@/hooks/useLocalStorageState";
-import { getIsoWeek, isoWeekKey, weeksBetween, type IsoWeek } from "@/lib/isoWeek";
-
-type Member = {
-  id: string;
-  no: number;
-  name: string;
-};
-
-type StorageShape = {
-  roster: Member[];
-  rotationAnchorWeek?: IsoWeek;
-  rotationAnchorIndex?: number;
-};
+import { useSupabaseRosterState } from "@/hooks/useSupabaseRosterState";
+import { getIsoWeek, isoWeekKey, weeksBetween } from "@/lib/isoWeek";
+import type { Member } from "@/types/roster";
 
 function stableSortRoster(roster: Member[]): Member[] {
   return [...roster].sort((a, b) => a.no - b.no || a.name.localeCompare(b.name, "ja"));
@@ -26,9 +15,7 @@ function makeId(): string {
 }
 
 export default function Home() {
-  const [store, setStore, { ready }] = useLocalStorageState<StorageShape>("taiiku-toban:v1", {
-    roster: [],
-  });
+  const [store, setStore, { ready, saving, error: storeError }] = useSupabaseRosterState();
 
   const [no, setNo] = useState("");
   const [name, setName] = useState("");
@@ -168,6 +155,9 @@ export default function Home() {
           <div>
             <p className="text-xs font-semibold tracking-wide text-sky-700">SPORTY UTILITY</p>
             <h1 className="mt-1 text-2xl font-extrabold tracking-tight">体育当番メーカー</h1>
+            {saving ? (
+              <p className="mt-1 text-[11px] font-semibold text-zinc-400">保存中…</p>
+            ) : null}
           </div>
           <div className="grid h-11 w-11 place-items-center rounded-2xl bg-white/70 ring-1 ring-sky-100 shadow-sm">
             <svg
@@ -193,6 +183,15 @@ export default function Home() {
             </svg>
           </div>
         </header>
+
+        {storeError ? (
+          <div
+            className="mt-4 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800 ring-1 ring-rose-100"
+            role="alert"
+          >
+            {storeError}
+          </div>
+        ) : null}
 
         <section className="mt-5 rounded-3xl bg-white/80 p-4 ring-1 ring-zinc-100 shadow-sm backdrop-blur">
           <div className="flex items-end justify-between gap-3">
@@ -335,7 +334,9 @@ export default function Home() {
 
         <section className="mt-5 rounded-3xl bg-white/80 p-4 ring-1 ring-zinc-100 shadow-sm backdrop-blur">
           <h2 className="text-lg font-bold tracking-tight">名簿</h2>
-          <p className="mt-1 text-xs text-zinc-600">この端末に保存されます（インターネット不要）。</p>
+          <p className="mt-1 text-xs text-zinc-600">
+            Supabase に保存されます。端末をまたいでも同じ名簿を共有できます。
+          </p>
 
           <div className="mt-4 grid grid-cols-12 gap-2">
             <label className="col-span-4">
